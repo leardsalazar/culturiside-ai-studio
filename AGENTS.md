@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Culturiside architecture
+
+- Keep all user-owned data access in `src/lib/workspace.functions.ts` behind `requireSupabaseAuth`; the database remains the final authorization boundary.
+- Script edits create new `script_versions` rows; only `review_script_version` may change review status, so an approval always belongs to the exact reviewed version.

@@ -32,7 +32,18 @@ function ApprovalsPage() {
   const { data } = useSuspenseQuery(workspaceQueryOptions);
   const { user } = useAuth();
   const [review, setReview] = useState<{ id: string; action: "approve" | "request_changes" } | null>(null);
-  const pending = data.versions.filter((version) => version.status === "in_review");
+  const const latestVersionNumber = new Map<string, number>();
+for (const version of data.versions) {
+  latestVersionNumber.set(
+    version.script_id,
+    Math.max(latestVersionNumber.get(version.script_id) ?? 0, version.version_number),
+  );
+}
+const pending = data.versions.filter(
+  (version) =>
+    version.status === "in_review" &&
+    version.version_number === latestVersionNumber.get(version.script_id),
+);
   const scriptFor = (id: string) => data.scripts.find((script) => script.id === id);
   const actionLabel = (action: string) => action === "approved" ? "Aprobada" : action === "changes_requested" ? "Cambios solicitados" : "Enviada a revisión";
 

@@ -32,7 +32,15 @@ function ApprovalsPage() {
   const { data } = useSuspenseQuery(workspaceQueryOptions);
   const { user } = useAuth();
   const [review, setReview] = useState<{ id: string; action: "approve" | "request_changes" } | null>(null);
-  const pending = data.versions.filter((version) => version.status === "in_review");
+  const pending = data.versions.filter(
+  (version) =>
+    version.status === "in_review" &&
+    !data.versions.some(
+      (other) =>
+        other.script_id === version.script_id &&
+        other.version_number > version.version_number
+    )
+);
   const scriptFor = (id: string) => data.scripts.find((script) => script.id === id);
   const actionLabel = (action: string) => action === "approved" ? "Aprobada" : action === "changes_requested" ? "Cambios solicitados" : "Enviada a revisión";
 

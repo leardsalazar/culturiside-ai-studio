@@ -73,24 +73,14 @@ export const createScript = createServerFn({ method: "POST" })
     sources: sourcesSchema,
   }).parse(data))
   .handler(async ({ data, context }) => {
-    const script = await context.supabase.from("scripts").insert({
-      user_id: context.userId,
-      project_id: data.projectId,
-      title: data.title,
-    }).select("id").single();
-    if (script.error) throw new Error(script.error.message);
-    const version = await context.supabase.from("script_versions").insert({
-      user_id: context.userId,
-      script_id: script.data.id,
-      version_number: 1,
-      content: data.content,
-      sources: data.sources,
+    const result = await context.supabase.rpc("create_script_atomic", {
+      p_project_id: data.projectId,
+      p_title: data.title,
+      p_content: data.content,
+      p_sources: data.sources,
     });
-    if (version.error) {
-      await context.supabase.from("scripts").delete().eq("id", script.data.id).eq("user_id", context.userId);
-      throw new Error(version.error.message);
-    }
-    return script.data;
+    if (result.error) throw new Error(result.error.message);
+    return { id: result.data };
   });
 
 export const saveScriptVersion = createServerFn({ method: "POST" })
@@ -101,22 +91,15 @@ export const saveScriptVersion = createServerFn({ method: "POST" })
     sources: sourcesSchema,
   }).parse(data))
   .handler(async ({ data, context }) => {
-    const script = await context.supabase.from("scripts").select("id").eq("id", data.scriptId).eq("user_id", context.userId).single();
-    if (script.error) throw new Error("El guion no existe o no tienes acceso.");
-    const latest = await context.supabase.from("script_versions").select("version_number").eq("script_id", data.scriptId).eq("user_id", context.userId).order("version_number", { ascending: false }).limit(1).maybeSingle();
-    if (latest.error) throw new Error(latest.error.message);
-    const nextVersion = (latest.data?.version_number ?? 0) + 1;
-    const result = await context.supabase.from("script_versions").insert({
-      user_id: context.userId,
-      script_id: data.scriptId,
-      version_number: nextVersion,
-      content: data.content,
-      sources: data.sources,
-      status: "draft",
-    }).select("id, version_number").single();
+    const result = await context.supabase.rpc("save_script_version_atomic", {
+      p_script_id: data.scriptId,
+      p_content: data.content,
+      p_sources: data.sources,
+    });
     if (result.error) throw new Error(result.error.message);
-    await context.supabase.from("scripts").update({ updated_at: new Date().toISOString() }).eq("id", data.scriptId).eq("user_id", context.userId);
-    return result.data;
+    const version = result.data?.[0];
+    if (!version) throw new Error("No se pudo crear la versión.");
+    return version;
   });
 
 export const deleteScript = createServerFn({ method: "POST" })

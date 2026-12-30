@@ -39,11 +39,17 @@ for (const version of data.versions) {
     Math.max(latestVersionNumber.get(version.script_id) ?? 0, version.version_number),
   );
 }
+
 const pending = data.versions.filter(
   (version) =>
     version.status === "in_review" &&
-    version.version_number === latestVersionNumber.get(version.script_id),
+    !data.versions.some(
+      (other) =>
+        other.script_id === version.script_id &&
+        other.version_number > version.version_number
+    )
 );
+
   const scriptFor = (id: string) => data.scripts.find((script) => script.id === id);
   const actionLabel = (action: string) => action === "approved" ? "Aprobada" : action === "changes_requested" ? "Cambios solicitados" : "Enviada a revisión";
 

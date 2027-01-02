@@ -22,7 +22,10 @@ import { projectStatusLabels, type Project } from "@/lib/workspace-types";
 
 export const Route = createFileRoute("/_authenticated/projects")({
   validateSearch: z.object({ q: z.string().optional(), status: z.string().optional() }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
+  loader: ({ context }) => {
+  if (typeof window === "undefined") return;
+  return context.queryClient.ensureQueryData(workspaceQueryOptions);
+},
   errorComponent: WorkspaceError,
   notFoundComponent: WorkspaceNotFound,
   head: () => ({ meta: [
